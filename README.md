@@ -2,7 +2,7 @@
 
 An event-driven chain-flow engine designed for 8-bit Harvard architectures
 (AVR family, originally targeting ATmega328P/AVR32SD32). Direct port of a
-20-year-tested pattern first deployed on PSoC4 4 KB SRAM.
+20-year-tested pattern first deployed on 8051 microprocessor.
 
 This README is the **design rationale** — the *why* behind every architectural
 choice. If you find yourself thinking "wouldn't it be simpler if we just...",
@@ -69,9 +69,7 @@ nested DSL). For the chain-flow workload, that's all you need.
 
 ## Locked design lessons
 
-The following are decisions that came out of a ~31-round design dialog
-informed by Glenn's PSoC4-era war stories. They are **not negotiable without
-new evidence** — they each have a known failure mode that motivated them.
+
 
 For the full prose discussion, see memory: `cfl-chain-flow-design-lessons`.
 
@@ -266,6 +264,8 @@ USART glue, LED pin, panic hook + WDT). Each port adds one of these.
   dialog pattern used to lock cfl_avr's semantics
 
 ## License & origin
+
+Licensed under the **MIT License** — see [`LICENSE`](LICENSE).
 
 Engine pattern: Glenn Edgar, originally PSoC4 (~2005), ported and refined
 across many chips since. cfl_avr is the AVR-Harvard-specific instantiation.
