@@ -1,0 +1,45 @@
+site_name: cfl_avr
+site_description: Event-driven chain-flow engine for 8-bit AVR (Harvard) MCUs
+docs_dir: docs
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - toc.integrate
+  palette:
+    - scheme: default
+      primary: teal
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - scheme: slate
+      primary: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.details
+
+nav:
+  - Home: index.md
+  - Concepts:
+      - Overview: concepts/overview.md
+      - Nodes & kinds: concepts/nodes.md
+      - Events & dispatch: concepts/dispatch.md
+      - Design lessons: concepts/design-lessons.md
+  - Engine API: reference/api.md
+  - DSL (LuaJIT): dsl.md
+  - Board support & porting: board.md
+  - Examples: examples.md
+  - Hardware guide: hardware.md
+  - RAM & flash budget: budget.md

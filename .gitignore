@@ -4,6 +4,9 @@ build/
 # DSL codegen output
 dsl/generated/
 
+# MkDocs build output
+site/
+
 # Object / binary artifacts
 *.o
 *.elf
