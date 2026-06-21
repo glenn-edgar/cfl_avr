@@ -1,6 +1,9 @@
 # Build output (Linux test binaries + AVR cross-build artifacts)
 build/
 
+# DSL codegen output
+dsl/generated/
+
 # Object / binary artifacts
 *.o
 *.elf

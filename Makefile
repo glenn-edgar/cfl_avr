@@ -69,6 +69,24 @@ clean:
 	rm -rf $(BUILD_DIR)
 
 # ---------------------------------------------------------------------------
+# DSL codegen — regenerate module tables from the LuaJIT specs in dsl/examples/.
+# Output lands in dsl/generated/ (gitignored). Files use "../../include/...",
+# which resolves from that two-deep directory.
+# ---------------------------------------------------------------------------
+LUAJIT    ?= luajit
+DSL_DIR    = dsl
+DSL_OUT    = $(DSL_DIR)/generated
+DSL_SPECS  = $(wildcard $(DSL_DIR)/examples/*.lua)
+
+.PHONY: dsl
+dsl:
+	@mkdir -p $(DSL_OUT)
+	@for spec in $(DSL_SPECS); do \
+	  name=$$(basename $$spec .lua); \
+	  $(LUAJIT) $(DSL_DIR)/gen.lua $$spec $(DSL_OUT)/$${name}_module.c; \
+	done
+
+# ---------------------------------------------------------------------------
 # AVR cross build — ATmega328P / Arduino Nano (CH340), flashed via bootloader.
 # ---------------------------------------------------------------------------
 AVR_MCU     = atmega328p
