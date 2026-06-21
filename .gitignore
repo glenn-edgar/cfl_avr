@@ -1,0 +1,14 @@
+# Build output (Linux test binaries + AVR cross-build artifacts)
+build/
+
+# Object / binary artifacts
+*.o
+*.elf
+*.hex
+*.lst
+*.map
+
+# Editor / OS cruft
+*.swp
+*~
+.DS_Store
