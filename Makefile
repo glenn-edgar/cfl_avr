@@ -111,6 +111,7 @@ $(BUILD_DIR)/while_verify_avr.elf:  runtime/cfl_main_while_verify_avr.c  $(AVR_B
 $(BUILD_DIR)/init_term_avr.elf:     runtime/cfl_main_init_term_avr.c     $(AVR_BOARD_SRC) | $(BUILD_DIR)
 $(BUILD_DIR)/isr_events_avr.elf:    runtime/cfl_main_isr_events_avr.c    $(AVR_BOARD_SRC) | $(BUILD_DIR)
 $(BUILD_DIR)/adc_monitor_avr.elf:   runtime/cfl_main_adc_monitor_avr.c   $(AVR_BOARD_SRC) | $(BUILD_DIR)
+$(BUILD_DIR)/button_avr.elf:        runtime/cfl_main_button_avr.c        $(AVR_BOARD_SRC) | $(BUILD_DIR)
 
 # Generic recipes: $^ picks up the per-app prerequisites declared above.
 $(BUILD_DIR)/%_avr.elf:
@@ -120,14 +121,15 @@ $(BUILD_DIR)/%_avr.elf:
 $(BUILD_DIR)/%_avr.hex: $(BUILD_DIR)/%_avr.elf
 	$(AVR_OBJCOPY) -O ihex -R .eeprom $< $@
 
-.PHONY: heartbeat-avr state-machine-avr while-verify-avr init-term-avr isr-events-avr adc-monitor-avr avr-all
+.PHONY: heartbeat-avr state-machine-avr while-verify-avr init-term-avr isr-events-avr adc-monitor-avr button-avr avr-all
 heartbeat-avr:     $(BUILD_DIR)/heartbeat_avr.hex
 state-machine-avr: $(BUILD_DIR)/state_machine_avr.hex
 while-verify-avr:  $(BUILD_DIR)/while_verify_avr.hex
 init-term-avr:     $(BUILD_DIR)/init_term_avr.hex
 isr-events-avr:    $(BUILD_DIR)/isr_events_avr.hex
 adc-monitor-avr:   $(BUILD_DIR)/adc_monitor_avr.hex
-avr-all: heartbeat-avr state-machine-avr while-verify-avr init-term-avr isr-events-avr adc-monitor-avr
+button-avr:        $(BUILD_DIR)/button_avr.hex
+avr-all: heartbeat-avr state-machine-avr while-verify-avr init-term-avr isr-events-avr adc-monitor-avr button-avr
 
 # Flash over the Arduino/Optiboot bootloader. -D: page-erase as we write
 # (bootloaders can't full-chip-erase); -V: skip the verify readback (the CH340
