@@ -46,7 +46,12 @@ void cfl_board_panic(cfl_engine_t* eng, cfl_panic_code_t code, uint16_t arg)
     crash.magic = CRASH_MAGIC;
     crash.code  = (uint16_t)code;
     crash.arg   = arg;
-    wdt_enable(WDTO_15MS);   /* shortest practical timeout -> fast reset */
+    /* 2 s, NOT a short timeout: this Nano carries the old ATmegaBOOT
+     * bootloader (57600 baud), which does not disable a fast watchdog on boot.
+     * A short timeout would re-reset the chip before the bootloader can sync,
+     * bricking it until power-cycle. 2 s > the bootloader's sync wait, so the
+     * app reaches cfl_board_init()'s wdt_disable() and recovers. */
+    wdt_enable(WDTO_2S);
     for (;;) { }
 }
 
@@ -98,19 +103,23 @@ void cfl_board_init(const char* app_name)
     }
 }
 
-/* ---- Timer0: CTC @ 1 kHz. 16 MHz / 64 / (249+1) = 1000 Hz ---- */
+/* ---- Timer0: CTC @ 100 Hz. 16 MHz / 1024 / (155+1) = 100.16 Hz ---- *
+ * 10 ms/tick: coarse enough that a blocking printf (~4 ms/line @57600) can
+ * never outrun the queue drain, fine enough for the ms-scale demo delays.   */
+#define TICK_MS 10
 static void timer0_init(void)
 {
-    TCCR0A = _BV(WGM01);              /* CTC mode (TOP = OCR0A)       */
-    OCR0A  = 249;                     /* 250 counts @ 250 kHz = 1 kHz */
+    TCCR0A = _BV(WGM01);                          /* CTC mode (TOP = OCR0A) */
+    OCR0A  = 155;                                 /* 156 counts @ 15625 Hz  */
     TIMSK0 = _BV(OCIE0A);
-    TCCR0B = _BV(CS01) | _BV(CS00);  /* prescaler /64 -> 250 kHz     */
+    TCCR0B = _BV(CS02) | _BV(CS00);              /* prescaler /1024         */
 }
 
 ISR(TIMER0_COMPA_vect)
 {
-    /* Already atomic — use the ISR-safe (no cli/sei) push. */
-    if (g_board_engine) cfl_send_event_isr(g_board_engine, CFL_EVENT_TIME_TICK, 1);
+    /* Already atomic — use the ISR-safe (no cli/sei) push. data = ms elapsed,
+     * so TIME_DELAY params stay in milliseconds regardless of tick rate. */
+    if (g_board_engine) cfl_send_event_isr(g_board_engine, CFL_EVENT_TIME_TICK, TICK_MS);
 }
 
 void cfl_board_run(cfl_engine_t* eng)
