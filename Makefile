@@ -82,22 +82,31 @@ AVR_LDFLAGS = -mmcu=$(AVR_MCU) -Wl,--gc-sections
 AVR_PORT   ?= /dev/ttyUSB0
 AVR_BAUD   ?= 57600
 
-HEARTBEAT_AVR_SRC = runtime/cfl_main_atmega328.c runtime/cfl_engine.c
+# Shared board-support layer + engine, linked into every AVR test app.
+AVR_BOARD_SRC = runtime/cfl_engine.c runtime/cfl_board_atmega328.c
 
-.PHONY: heartbeat-avr flash-heartbeat
+# Per-app object list = app main + the shared board sources. Each app is one
+# runtime/cfl_main_<app>_avr.c file providing only its module table + user fns.
+$(BUILD_DIR)/heartbeat_avr.elf:     runtime/cfl_main_heartbeat_avr.c     $(AVR_BOARD_SRC) | $(BUILD_DIR)
+$(BUILD_DIR)/state_machine_avr.elf: runtime/cfl_main_state_machine_avr.c $(AVR_BOARD_SRC) | $(BUILD_DIR)
 
-heartbeat-avr: $(BUILD_DIR)/heartbeat_avr.hex
-
-$(BUILD_DIR)/heartbeat_avr.elf: $(HEARTBEAT_AVR_SRC) | $(BUILD_DIR)
-	$(AVR_CC) $(AVR_FLAGS) $(AVR_LDFLAGS) -o $@ $(HEARTBEAT_AVR_SRC)
+# Generic recipes: $^ picks up the per-app prerequisites declared above.
+$(BUILD_DIR)/%_avr.elf:
+	$(AVR_CC) $(AVR_FLAGS) $(AVR_LDFLAGS) -o $@ $(filter %.c,$^)
 	$(AVR_SIZE) $@
 
-$(BUILD_DIR)/heartbeat_avr.hex: $(BUILD_DIR)/heartbeat_avr.elf
+$(BUILD_DIR)/%_avr.hex: $(BUILD_DIR)/%_avr.elf
 	$(AVR_OBJCOPY) -O ihex -R .eeprom $< $@
 
+.PHONY: heartbeat-avr state-machine-avr
+heartbeat-avr:     $(BUILD_DIR)/heartbeat_avr.hex
+state-machine-avr: $(BUILD_DIR)/state_machine_avr.hex
+
 # Flash over the Arduino/Optiboot bootloader. -D: page-erase as we write
-# (bootloaders can't full-chip-erase). Override port/baud on the cmd line:
-#   make flash-heartbeat AVR_PORT=/dev/ttyUSB0 AVR_BAUD=57600
-flash-heartbeat: $(BUILD_DIR)/heartbeat_avr.hex
-	avrdude -c arduino -p $(AVR_MCU) -P $(AVR_PORT) -b $(AVR_BAUD) -D \
+# (bootloaders can't full-chip-erase); -V: skip the verify readback (the CH340
+# desyncs it though the write is fine). Drain the port first if avrdude can't
+# sync on the app's serial backlog. e.g.:
+#   make flash-state_machine AVR_PORT=/dev/ttyUSB0 AVR_BAUD=57600
+flash-%: $(BUILD_DIR)/%_avr.hex
+	avrdude -c arduino -p $(AVR_MCU) -P $(AVR_PORT) -b $(AVR_BAUD) -D -V \
 		-U flash:w:$<:i
