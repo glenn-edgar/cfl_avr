@@ -22,6 +22,7 @@
 
 #include <avr/io.h>
 #include <avr/interrupt.h>
+#include <avr/pgmspace.h>
 #include <stdio.h>
 #include <stdint.h>
 
@@ -40,7 +41,7 @@ static cfl_status_t rx_listener(cfl_engine_t* eng, uint8_t node_idx,
     (void)eng; (void)node_idx;
     if (event_id == EVENT_RX_FRAME) {
         g_rx_count++;
-        printf("RX_FRAME data=0x%04x (count=%u)\n", event_data, g_rx_count);
+        printf_P(PSTR("RX_FRAME data=0x%04x (count=%u)\n"), event_data, g_rx_count);
     }
     return CFL_CONTINUE;
 }
@@ -51,7 +52,7 @@ static cfl_status_t beat(cfl_engine_t* eng, uint8_t node_idx,
     (void)eng; (void)node_idx; (void)event_data;
     if (event_id != CFL_EVENT_INIT) return CFL_CONTINUE;
     g_beat_count++;
-    printf("HEARTBEAT (#%u)\n", g_beat_count);
+    printf_P(PSTR("HEARTBEAT (#%u)\n"), g_beat_count);
     return CFL_CONTINUE;
 }
 

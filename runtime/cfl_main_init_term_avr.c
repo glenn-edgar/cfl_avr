@@ -17,6 +17,7 @@
  * Build: `make init-term-avr` / `make flash-init_term`.
  */
 
+#include <avr/pgmspace.h>
 #include <stdio.h>
 #include <stdint.h>
 
@@ -33,13 +34,13 @@ static cfl_status_t acquire_workers(cfl_engine_t* eng, uint8_t node_idx,
     (void)event_data;
     if (event_id != CFL_EVENT_INIT) return CFL_CONTINUE;
     uint8_t pc = cfl_node_param_count(eng, node_idx);
-    printf("ACQUIRE [");
+    printf_P(PSTR("ACQUIRE ["));
     for (uint8_t i = 0; i < pc; i++) {
         uint8_t cid = (uint8_t)cfl_node_param(eng, node_idx, i);
-        printf("%s%u", i ? "," : "", cid);
+        printf_P(PSTR("%s%u"), i ? "," : "", cid);
         cfl_chain_enable(eng, cid);
     }
-    printf("]\n");
+    printf_P(PSTR("]\n"));
     return CFL_CONTINUE;
 }
 
@@ -49,13 +50,13 @@ static cfl_status_t release_workers(cfl_engine_t* eng, uint8_t node_idx,
     (void)event_data;
     if (event_id != CFL_EVENT_TERMINATE) return CFL_CONTINUE;
     uint8_t pc = cfl_node_param_count(eng, node_idx);
-    printf("RELEASE [");
+    printf_P(PSTR("RELEASE ["));
     for (uint8_t i = 0; i < pc; i++) {
         uint8_t cid = (uint8_t)cfl_node_param(eng, node_idx, i);
-        printf("%s%u", i ? "," : "", cid);
+        printf_P(PSTR("%s%u"), i ? "," : "", cid);
         cfl_chain_disable(eng, cid);
     }
-    printf("]\n");
+    printf_P(PSTR("]\n"));
     return CFL_CONTINUE;
 }
 
@@ -64,7 +65,7 @@ static cfl_status_t halt_session(cfl_engine_t* eng, uint8_t node_idx,
 {
     (void)eng; (void)node_idx; (void)event_data;
     if (event_id == CFL_EVENT_INIT) {
-        printf("HALT_SESSION\n");
+        printf_P(PSTR("HALT_SESSION\n"));
         return CFL_CONTINUE;
     }
     if (event_id == CFL_EVENT_TERMINATE) return CFL_CONTINUE;
@@ -76,7 +77,7 @@ static cfl_status_t print_a(cfl_engine_t* eng, uint8_t node_idx,
 {
     (void)eng; (void)node_idx; (void)event_data;
     if (event_id != CFL_EVENT_INIT) return CFL_CONTINUE;
-    printf("WORKER A\n");
+    printf_P(PSTR("WORKER A\n"));
     return CFL_CONTINUE;
 }
 
@@ -85,7 +86,7 @@ static cfl_status_t print_b(cfl_engine_t* eng, uint8_t node_idx,
 {
     (void)eng; (void)node_idx; (void)event_data;
     if (event_id != CFL_EVENT_INIT) return CFL_CONTINUE;
-    printf("WORKER B\n");
+    printf_P(PSTR("WORKER B\n"));
     return CFL_CONTINUE;
 }
 

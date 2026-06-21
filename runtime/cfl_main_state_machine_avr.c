@@ -14,6 +14,7 @@
  * Build: `make state-machine-avr` / `make flash-state_machine`.
  */
 
+#include <avr/pgmspace.h>
 #include <stdio.h>
 #include <stdint.h>
 
@@ -29,7 +30,7 @@ static cfl_status_t print_a(cfl_engine_t* eng, uint8_t node_idx,
 {
     (void)eng; (void)node_idx; (void)event_data;
     if (event_id != CFL_EVENT_INIT) return CFL_CONTINUE;
-    printf("STATE = A\n");
+    printf_P(PSTR("STATE = A\n"));
     return CFL_CONTINUE;
 }
 static cfl_status_t print_b(cfl_engine_t* eng, uint8_t node_idx,
@@ -37,7 +38,7 @@ static cfl_status_t print_b(cfl_engine_t* eng, uint8_t node_idx,
 {
     (void)eng; (void)node_idx; (void)event_data;
     if (event_id != CFL_EVENT_INIT) return CFL_CONTINUE;
-    printf("STATE = B\n");
+    printf_P(PSTR("STATE = B\n"));
     return CFL_CONTINUE;
 }
 static cfl_status_t print_c(cfl_engine_t* eng, uint8_t node_idx,
@@ -45,7 +46,7 @@ static cfl_status_t print_c(cfl_engine_t* eng, uint8_t node_idx,
 {
     (void)eng; (void)node_idx; (void)event_data;
     if (event_id != CFL_EVENT_INIT) return CFL_CONTINUE;
-    printf("STATE = C\n");
+    printf_P(PSTR("STATE = C\n"));
     return CFL_CONTINUE;
 }
 

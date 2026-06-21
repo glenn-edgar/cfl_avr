@@ -10,6 +10,7 @@
  * cfl_board_atmega328.c. Build: `make heartbeat-avr` / `make flash-heartbeat`.
  */
 
+#include <avr/pgmspace.h>
 #include <stdio.h>
 #include <stdint.h>
 
@@ -26,7 +27,7 @@ static cfl_status_t send_heartbeat(cfl_engine_t* eng, uint8_t node_idx,
     (void)eng; (void)node_idx; (void)event_data;
     if (event_id != CFL_EVENT_INIT) return CFL_CONTINUE;  /* ONE_SHOT: INIT only */
     g_hb_count++;
-    printf("HB %u\n", g_hb_count);
+    printf_P(PSTR("HB %u\n"), g_hb_count);
     return CFL_CONTINUE;
 }
 

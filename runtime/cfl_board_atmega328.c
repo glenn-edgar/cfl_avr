@@ -16,6 +16,7 @@
 #include <avr/interrupt.h>
 #include <avr/wdt.h>
 #include <avr/sleep.h>
+#include <avr/pgmspace.h>
 #include <stdio.h>
 #include <stdint.h>
 
@@ -95,11 +96,11 @@ void cfl_board_init(const char* app_name)
     stdout = &usart_stdout;
 
     if (crash.magic == CRASH_MAGIC) {
-        printf("\n[BOOT] cfl_avr %s: recovered from PANIC code=%u arg=%u (mcusr=0x%02x)\n",
-               app_name, crash.code, crash.arg, mcusr);
+        printf_P(PSTR("\n[BOOT] cfl_avr %s: recovered from PANIC code=%u arg=%u (mcusr=0x%02x)\n"),
+                 app_name, crash.code, crash.arg, mcusr);
         crash.magic = 0;
     } else {
-        printf("\n[BOOT] cfl_avr %s on ATmega328P (mcusr=0x%02x)\n", app_name, mcusr);
+        printf_P(PSTR("\n[BOOT] cfl_avr %s on ATmega328P (mcusr=0x%02x)\n"), app_name, mcusr);
     }
 }
 

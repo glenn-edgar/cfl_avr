@@ -16,6 +16,7 @@
  * Build: `make while-verify-avr` / `make flash-while_verify`.
  */
 
+#include <avr/pgmspace.h>
 #include <stdio.h>
 #include <stdint.h>
 
@@ -32,7 +33,7 @@ static cfl_status_t reset_counter(cfl_engine_t* eng, uint8_t node_idx,
     (void)eng; (void)node_idx; (void)event_data;
     if (event_id != CFL_EVENT_INIT) return CFL_CONTINUE;
     g_counter = 0;
-    printf("reset counter -> 0\n");
+    printf_P(PSTR("reset counter -> 0\n"));
     return CFL_CONTINUE;
 }
 
@@ -42,11 +43,11 @@ static cfl_status_t wait_for_3(cfl_engine_t* eng, uint8_t node_idx,
 {
     (void)eng; (void)node_idx; (void)event_data; (void)event_id;
     if (g_counter >= 3) {
-        printf("WHILE exit (counter=%d)\n", g_counter);
+        printf_P(PSTR("WHILE exit (counter=%d)\n"), g_counter);
         return CFL_DISABLE;
     }
     g_counter++;
-    printf("WHILE poll (counter=%d)\n", g_counter);
+    printf_P(PSTR("WHILE poll (counter=%d)\n"), g_counter);
     return CFL_CONTINUE;
 }
 
@@ -56,7 +57,7 @@ static cfl_status_t verify_is_3(cfl_engine_t* eng, uint8_t node_idx,
 {
     (void)eng; (void)node_idx; (void)event_data; (void)event_id;
     if (g_counter == 3) return CFL_CONTINUE;
-    printf("VERIFY FAIL (counter=%d) -> chain reset\n", g_counter);
+    printf_P(PSTR("VERIFY FAIL (counter=%d) -> chain reset\n"), g_counter);
     return CFL_TERMINATE;
 }
 
@@ -66,7 +67,7 @@ static cfl_status_t print_pass(cfl_engine_t* eng, uint8_t node_idx,
     (void)eng; (void)node_idx; (void)event_data;
     if (event_id != CFL_EVENT_INIT) return CFL_CONTINUE;
     g_passes++;
-    printf("PASS #%u\n", g_passes);
+    printf_P(PSTR("PASS #%u\n"), g_passes);
     return CFL_CONTINUE;
 }
 
