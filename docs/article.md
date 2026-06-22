@@ -1,98 +1,116 @@
+Here is a polished, punchy, and highly readable version of your text tailored specifically for LinkedIn's format. It features a strong hook, clean spacing to prevent "walls of text," and an engaging narrative arc that mixes deep technical insights with a great engineering war story.
+
+---
+
 # Not Everything Needs an RTOS: A Chain-Flow Engine for 8-bit AVR
 
-Twenty years ago I wrote a little control pattern for a PSoC4 with 4 KB of SRAM.
-No RTOS, no scheduler, no dynamic allocation — just *chains of small nodes*
-reacting to *events*. It shipped, it ran for years, and I kept re-porting the
-idea every time a new chip crossed my bench. This week I finally cleaned it up,
-ported it to the 8-bit AVR, verified every piece on real hardware, documented it,
-and open-sourced it under MIT.
+Fits a 100-node program into just ~80 bytes of RAM? Meet **cfl_avr**.
 
-It's called **cfl_avr**, and it fits a 100-node program in about 50 bytes of RAM.
+A lot of embedded engineering isn’t "real-time" in the traditional RTOS sense. It’s **reactive**. A timer ticks, a byte arrives, a voltage sags—and a specific sequence of steps needs to execute in response. You *can* model that with threads, mutexes, and priorities, or you can model it as what it actually is: a stream of events driving conditional sequences.
 
-## The idea
+## 🚀 The Backstory: The Messy "Wait/Verify" Problem
 
-A lot of embedded work isn't "real-time" in the RTOS sense. It's *reactive*: a
-timer ticks, a byte arrives, a voltage sags — and some small sequence of steps
-needs to run in response. You can model that with threads and priorities, or you
-can model it as what it actually is.
+Twenty years ago, I was wrestling with an 8051 microcontroller. It had severely limited internal RAM, 4KB of external RAM, and an architecture where everything funneled through a single DPTR register.
 
-In cfl_avr, the program is a set of **chains** (short sequences of **nodes**), and
-the runtime pumps a FIFO of `(event, data)` pairs, broadcasting each event to
-every enabled chain. Nodes have *kinds* — delay, one-shot, while-loop, a
-continuous verify/watchdog, an RAII-style acquire/release, "enable these other
-chains" — and each returns one of just five codes that drive the dispatcher. A
-state machine isn't links inside one chain; it's a *program of chains*, where
-transitions enable and disable each other.
+The core challenge was that state machines and sequential execution were heavily intertwined. The sequences weren’t straightforward either; they were riddled with repetitive "wait-for-condition" and "verify-condition" steps.
 
-The whole thing is built for Harvard-architecture pain: every cross-table
-reference is an 8-bit index, not a pointer, so flash is read once per step and
-never chased. Per-node state is bit-packed. `TIME_TICK` is just another event.
-Idle chains cost zero CPU.
+In standard procedural programming, a series of sequential wait/verify loops gets messy fast. Previous verifications must be explicitly carried down the processing chain, polluting every subsequent step:
 
-## What "done" looks like
+* `wait1`
+* `wait2` + `verify1`
+* `wait3` + `verify1` + `verify2`
 
-I don't trust a design until it runs on metal, so I built and flashed everything
-onto a $3 Arduino Nano (ATmega328P), driven from a Raspberry Pi over SSH:
+To elegantly solve this without the overhead of an RTOS, I designed **Chain Flow**.
 
-- **Five behavioural tests** — heartbeat, a three-state machine, a while/verify
-  loop, RAII session lifecycle, and an ISR-driven event path — each running
-  natively on Linux *and* on the AVR.
-- **Five I/O examples**, all scope/serial-verified: GPIO blink, **ADC**
-  (measuring the supply rail off the internal bandgap — no external parts), a
-  debounced **INT0 button**, a UART-RX interrupt feeding the event queue, and
-  **1.000 kHz PWM** on Timer1.
-- A **LuaJIT code-generator** that emits the engine's flat C tables from a
-  readable spec — so the index/offset bookkeeping is owned by a tool, not by
-  hand. (Round-trip verified: regenerate the tables, rebuild the tests, still
-  green.)
-- A full **MkDocs** documentation site.
+---
 
-Footprint after tuning: ~**80 bytes** of engine RAM, ~**130 bytes** per complete
-app, ~**5 KB** of flash out of 30. On a 2 KB-SRAM part, that's headroom to spare.
+## 🛠️ How Chain Flow Works
 
-## The war story (there's always one)
+Instead of heavy threads, execution is broken down into lightweight, modular components:
 
-One example bricked the board. Hard. avrdude couldn't even talk to it.
+* **Chains:** Discrete execution paths that can be dynamically enabled or disabled. State machines are handled by representing each state as its own chain.
+* **Nodes:** Processing steps attached to a chain.
+* **Events:** System triggers (like a time-tick) that pump through the chains.
 
-The chain logic was fine — the failure was a collision of three small truths. The
-demo printed a burst of serial lines; at the 1 kHz tick rate, each blocking
-`printf` let the timer ISR pile up events faster than the loop could drain a
-16-slot queue → overflow → panic. The panic handler did the textbook thing: arm
-the watchdog, reset. But *this* Nano carries the **old ATmegaBOOT bootloader**
-(the giveaway: it flashes at 57600, not Optiboot's 115200), which doesn't disable
-a fast watchdog on boot — so a 15 ms timeout re-reset the chip before the
-programmer could ever sync. Classic brick.
+### Node States & Flow Control
 
-Three fixes, each a small lesson:
+Nodes have an ultra-light lifecycle: **Enabled/Not Initialized**, **Enabled/Initialized**, or **Disabled**.
 
-1. **Drop the tick to 100 Hz** so a chatty handler can never outrun the queue.
-2. **Lengthen the panic watchdog to 2 s** so the bootloader gets a chance to
-   recover itself.
-3. **Move format strings to flash** (`PSTR`/`printf_P`) — which, as a bonus,
-   roughly *halved* every app's RAM.
+When an event passes down a chain, the engine evaluates the node's state and its return code to instantly decide what to do next:
 
-Recovery took a power-cycle and a flash timed to the bootloader's power-on window.
-Nothing teaches you a chip's boot path like having to sneak past it.
+* `CFL_CONTINUE` – Move to the next node.
+* `CFL_HALT` – Block further event processing for this cycle (perfect for asynchronous waits).
+* `CFL_DISABLE_NODE` – Disable the current node, trigger its cleanup function, and move on.
+* `CFL_RESET_CHAIN` / `CFL_DISABLE_CHAIN` – Reset or tear down the entire chain.
 
-## A note on how it was built
+### The Magic in Action
 
-This whole effort — the port, the hardware bring-up, the LuaJIT DSL, the docs,
-even diagnosing that watchdog brick — was developed using **Claude Code**, with
-the AI agent driving the toolchain directly: cross-compiling, flashing over SSH to
-the Raspberry Pi, reading the serial console and scope output back, and reasoning
-about the failures in the loop. The engineering judgment and the design lessons
-stayed human; the mechanical edit-build-flash-observe cycle got dramatically
-faster. It's the most productive embedded bring-up I've done — and worth its own
-post.
+Once a `wait1` condition is satisfied, that node disables itself and passes control down. On subsequent ticks, the engine completely skips it:
 
-## Take it
+* `wait1` ➡️ **Disabled** (skipped entirely)
+* `verify1` ➡️ **Enabled**
+* `wait2` ➡️ **Active / Initialized** (blocks further events with `CFL_HALT` until satisfied)
+* `verify2` ➡️ **Active / Not Initialized**
 
-It's MIT-licensed and public:
+---
+
+## 💾 Courting the Arduino Nano (and Harvard Architecture Pain)
+
+Fast forward to today: I decided to target this architecture at the ubiquitous Arduino Nano (**ATmega328P**). Talk about tight constraints—we're dealing with just **2KB of RAM**.
+
+Compounding the challenge is the AVR Harvard architecture, which natively forces constant definitions (like configuration structs and look-up tables) into precious data RAM unless you explicitly force them into Flash.
+
+To solve this, I built a **LuaJIT Domain-Specific Language (DSL)**. The DSL acts as a compiler that automatically handles the structural plumbing, index/offset bookkeeping, and flat C-table generation. Every cross-table reference is an 8-bit index rather than a 16-bit pointer. Flash is read once per step and never chased, and per-node state is aggressively bit-packed.
+
+### The Results on Metal:
+
+* **~80 bytes** of engine RAM overhead.
+* **~130 bytes** of RAM per complete application.
+* **~5 KB** of Flash out of 30 KB.
+* Idle chains cost **zero** CPU cycles.
+
+The project features 5 behavioral native/AVR tests and 5 scope-verified I/O examples (including an interrupt-driven UART-RX queue and ADC rail measurement off the internal bandgap).
+
+---
+
+## 💥 The War Story: When the Bootloader Fought Back
+
+You don't trust a design until it runs on hardware, and boy, did the hardware fight back. One of my initial I/O demos bricked the Nano so hard that `avrdude` couldn't even communicate with it.
+
+The chain logic was sound, but I hit a perfect storm of three small truths:
+
+1. The demo printed a burst of serial lines using blocking `printf` statements.
+2. At a 1 kHz system tick rate, the timer ISR piled up events faster than the loop could drain them, causing a queue overflow and triggering a panic reset.
+3. The panic handler armed the watchdog timer for a quick reset.
+
+*The catch?* This Nano carried the **old ATmegaBOOT bootloader** (the one that flashes at 57600 baud, not Optiboot's 115200). That specific bootloader doesn't disable a fast watchdog on startup. The 15ms watchdog timeout kept re-resetting the chip before the USB programmer could ever sync. Classic infinite boot loop.
+
+**The Fixes:**
+
+* Dropped the system tick to a sensible **100 Hz**.
+* Lengthened the panic watchdog to **2 seconds** to give the bootloader room to breathe.
+* Moved all format strings to flash memory using `PSTR`/`printf_P` (which instantly cut application RAM usage in half!).
+
+Recovery required a precise power-cycle trick to catch the bootloader's tiny power-on window. Nothing teaches you a chip's boot path quite like having to sneak past it.
+
+---
+
+## 🤖 A Note on Modern Toolchains
+
+The entirety of this project—the port, the hardware bring-up, the LuaJIT DSL, and even diagnosing that watchdog brick—was developed using **Claude Code**.
+
+Having an AI agent drive the toolchain directly (cross-compiling, flashing over SSH to a Raspberry Pi, reading serial console logs, and analyzing scope outputs) drastically accelerated the mechanical edit-build-flash-observe cycle. High-level engineering judgment remained human; the friction of embedded testing completely evaporated.
+
+## 📂 Try It Out
+
+The engine is open-source and MIT-licensed:
 
 👉 **[github.com/glenn-edgar/cfl_avr](https://github.com/glenn-edgar/cfl_avr)**
 
-If you work on small MCUs and have ever reached for an RTOS when an event loop
-would do, I'd love your eyes on it. And if you've got your own "the bootloader
-fought back" story, drop it in the comments.
+If you work on constrained microcontrollers and have ever reached for a heavy RTOS when a lightweight event loop would do, I'd love your feedback on it.
 
-*#EmbeddedSystems #AVR #Firmware #OpenSource #IoT #Microcontrollers #ClaudeCode*
+And if you’ve got your own "the bootloader fought back" war story, drop it in the comments below!
+
+---
+
+#EmbeddedSystems #AVR #Firmware #OpenSource #IoT #Microcontrollers #ClaudeCode #Cprogramming
